@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>🃏 Teen Patti</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+body{background:linear-gradient(135deg,#0a3d0a,#1a5c1a,#0d4d0d);min-height:100vh;font-family:'Segoe UI',Arial,sans-serif;display:flex;flex-direction:column;align-items:center;overflow-x:hidden;color:#fff}
+
+#topBar{width:100%;max-width:480px;display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:rgba(0,0,0,.5);border-bottom:2px solid #ffd700}
+#topBar .lbl{font-size:13px;color:#ccc}
+#topBar .val{font-size:18px;font-weight:bold;color:#ffd700}
+#potArea{text-align:center}
+#potArea .lbl{font-size:10px;color:#aaa}
+#potArea .val{font-size:22px;color:#ffd700;font-weight:bold;text-shadow:0 0 10px rgba(255,215,0,.5)}
+
+#table{position:relative;width:100%;max-width:480px;height:auto;min-height:420px;margin:5px 0;padding:10px}
+
+.aiPlayer{display:flex;align-items:center;gap:8px;padding:8px 12px;margin:4px 8px;border-radius:12px;background:rgba(0,0,0,.35);border:2px solid transparent;transition:.3s}
+.aiPlayer.active{border-color:#ffd700;box-shadow:0 0 15px rgba(255,215,0,.3);background:rgba(255,215,0,.08)}
+.aiPlayer.folded{opacity:.4}
+.aiPlayer.folded .aiCards .miniCard{background:#555!important;color:transparent!important}
+.aiAvatar{font-size:28px}
+.aiInfo{flex:1}
+.aiName{font-size:13px;font-weight:bold}
+.aiStatus{font-size:10px;color:#aaa;margin-top:2px}
+.aiBet{font-size:12px;color:#ffd700;font-weight:bold}
+.aiCards{display:flex;gap:3px}
+.miniCard{width:28px;height:40px;border-radius:4px;background:linear-gradient(135deg,#c0392b,#96281b);display:flex;align-items:center;justify-content:center;font-size:8px;color:#fff;font-weight:bold;border:1px solid rgba(255,255,255,.2);box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.miniCard.revealed{background:linear-gradient(135deg,#fff,#e8e8e8)!important;color:#333!important}
+.miniCard.red{color:#d32f2f!important}
+
+#myArea{width:100%;max-width:480px;background:rgba(0,0,0,.45);border-top:2px solid #ffd700;padding:10px;border-radius:0 0 15px 15px}
+#myHeader{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+#myHeader .name{font-size:15px;font-weight:bold;color:#2ecc71}
+#myHeader .chips{font-size:16px;color:#ffd700;font-weight:bold}
+#myHeader .blind{font-size:11px;padding:3px 10px;border-radius:10px;background:rgba(52,152,219,.4);color:#3498db;font-weight:bold}
+
+#myCards{display:flex;justify-content:center;gap:8px;margin:10px 0;perspective:600px}
+.card{width:72px;height:104px;border-radius:10px;position:relative;cursor:pointer;transition:transform .5s;transform-style:preserve-3d}
+.card.flip .cardFront{transform:rotateY(0deg)}
+.card.flip .cardBack{transform:rotateY(180deg)}
+.card:active{transform:scale(.95)}
+.cardFront,.cardBack{position:absolute;inset:0;border-radius:10px;backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,.3);box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.cardFront{background:linear-gradient(135deg,#fff,#f0f0f0);transform:rotateY(180deg);padding:5px}
+.cardBack{background:linear-gradient(135deg,#c0392b,#96281b)}
+.cardBack::after{content:'🃏';font-size:32px}
+.cardFront .suit-tl{position:absolute;top:5px;left:7px;font-size:11px;line-height:1;text-align:center}
+.cardFront .suit-br{position:absolute;bottom:5px;right:7px;font-size:11px;line-height:1;text-align:center;transform:rotate(180deg)}
+.cardFront .suit-center{font-size:32px}
+.cardFront .rank-top{font-weight:bold;font-size:13px}
+.cardFront .rank-bot{font-weight:bold;font-size:13px}
+.card-red .cardFront{color:#d32f2f}
+.card-black .cardFront{color:#222}
+
+#handRank{text-align:center;font-size:14px;font-weight:bold;color:#ffd700;margin:5px 0;min-height:20px;text-shadow:0 0 8px rgba(255,215,0,.4)}
+
+#actions{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}
+.abtn{padding:10px 16px;border:none;border-radius:20px;font-size:13px;font-weight:bold;color:#fff;cursor:pointer;transition:.2s;min-width:70px;text-align:center}
+.abtn:active{transform:scale(.9)}
+.abtn:disabled{opacity:.35;pointer-events:none}
+#btnSee{background:linear-gradient(145deg,#3498db,#2980b9)}
+#btnBlind{background:linear-gradient(145deg,#9b59b6,#8e44ad)}
+#btnChaal{background:linear-gradient(145deg,#2ecc71,#27ae60)}
+#btnRaise{background:linear-gradient(145deg,#e67e22,#d35400)}
+#btnPack{background:linear-gradient(145deg,#e74c3c,#c0392b)}
+#btnShow{background:linear-gradient(145deg,#f1c40f,#d4ac0d);color:#333}
+#btnSide{background:linear-gradient(145deg,#1abc9c,#16a085)}
+
+#betInfo{text-align:center;font-size:11px;color:#aaa;margin-top:6px;min-height:18px}
+
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px}
+#overlay.hide{display:none}
+#overlay h1{font-size:28px;margin-bottom:6px}
+#overlay h2{font-size:18px;color:#ffd700;margin-bottom:10px}
+#overlay p{font-size:12px;color:#bbb;line-height:1.7;margin-bottom:15px;max-width:350px}
+.obtn{padding:14px 36px;border:none;border-radius:25px;font-size:16px;font-weight:bold;color:#fff;cursor:pointer;margin:5px;display:inline-block}
+.obtn:active{transform:scale(.92)}
+.og{background:linear-gradient(145deg,#27ae60,#1e8449)}
+.or{background:linear-gradient(145deg,#e74c3c,#c0392b)}
+.ob{background:linear-gradient(145deg,#3498db,#2980b9)}
+
+#resultOverlay{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px}
+#resultOverlay.show{display:flex}
+#resultOverlay h1{font-size:30px;margin-bottom:10px}
+#resultOverlay h2{font-size:18px;color:#ffd700;margin-bottom:8px}
+#resultCards{display:flex;justify-content:center;gap:20px;margin:10px 0;flex-wrap:wrap}
+.resultHand{text-align:center;padding:10px;border-radius:12px;background:rgba(255,255,255,.08);min-width:100px}
+.resultHand.winner{border:2px solid #ffd700;box-shadow:0 0 20px rgba(255,215,0,.3)}
+.resultHand .rname{font-size:13px;margin-bottom:5px}
+.resultHand .rcards{display:flex;gap:3px;justify-content:center}
+.resultHand .rrank{font-size:11px;color:#ffd700;margin-top:5px}
+.rMini{width:32px;height:46px;border-radius:5px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9px;font-weight:bold;color:#333;border:1px solid #ccc}
+.rMini.red{color:#d32f2f}
+
+#msgToast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.85);color:#ffd700;padding:12px 24px;border-radius:12px;font-size:16px;font-weight:bold;z-index:90;pointer-events:none;opacity:0;transition:opacity .3s;border:2px solid #ffd700;text-align:center}
+#msgToast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<div id="topBar">
+  <div><div class="lbl">Boot</div><div class="val" id="bootVal">₹10</div></div>
+  <div id="potArea"><div class="lbl">🏆 POT</div><div class="val" id="potVal">₹0</div></div>
+  <div><div class="lbl">Round</div><div class="val" id="roundVal">1</div></div>
+</div>
+
+<div id="table">
+  <div class="aiPlayer" id="ai0"><div class="aiAvatar">🤠</div><div class="aiInfo"><div class="aiName">Raja</div><div class="aiStatus" id="ai0status">Playing</div><div class="aiBet" id="ai0bet"></div></div><div class="aiCards" id="ai0cards"></div></div>
+  <div class="aiPlayer" id="ai1"><div class="aiAvatar">👳</div><div class="aiInfo"><div class="aiName">Veeru</div><div class="aiStatus" id="ai1status">Playing</div><div class="aiBet" id="ai1bet"></div></div><div class="aiCards" id="ai1cards"></div></div>
+  <div class="aiPlayer" id="ai2"><div class="aiAvatar">😎</div><div class="aiInfo"><div class="aiName">Munna</div><div class="aiStatus" id="ai2status">Playing</div><div class="aiBet" id="ai2bet"></div></div><div class="aiCards" id="ai2cards"></div></div>
+  <div class="aiPlayer" id="ai3"><div class="aiAvatar">🧔</div><div class="aiInfo"><div class="aiName">Gabbar</div><div class="aiStatus" id="ai3status">Playing</div><div class="aiBet" id="ai3bet"></div></div><div class="aiCards" id="ai3cards"></div></div>
+</div>
+
+<div id="myArea">
+  <div id="myHeader">
+    <div class="name">🙂 You</div>
+    <div class="blind" id="myBlindLabel">BLIND</div>
+    <div class="chips">💰 <span id="myChips">1000</span></div>
+  </div>
+  <div id="myCards"></div>
+  <div id="handRank"></div>
+  <div id="actions">
+    <button class="abtn" id="btnSee" onclick="seeCards()">👁️ See</button>
+    <button class="abtn" id="btnBlind" onclick="playBlind()">🙈 Blind</button>
+    <button class="abtn" id="btnChaal" onclick="playChaal()">✅ Chaal</button>
+    <button class="abtn" id="btnRaise" onclick="playRaise()">⬆️ Raise</button>
+    <button class="abtn" id="btnPack" onclick="playPack()">❌ Pack</button>
+    <button class="abtn" id="btnShow" onclick="playShow()">🔍 Show</button>
+    <button class="abtn" id="btnSide" onclick="playSideShow()">🤝 Side</button>
+  </div>
+  <div id="betInfo"></div>
+</div>
+
+<div id="overlay">
+  <h1>🃏 TEEN PATTI</h1>
+  <h2>3 Patti Card Game</h2>
+  <p>
+    🎴 3 cards milte hain har player ko<br>
+    🙈 Blind = bina dekhe khelo<br>
+    👁️ See = cards dekho fir khelo<br>
+    ✅ Chaal = current stake lagao<br>
+    ⬆️ Raise = double stake lagao<br>
+    ❌ Pack = fold kar do<br>
+    🔍 Show = last 2 players me compare<br>
+    🤝 Side Show = kisi seen player se compare<br><br>
+    🏆 Sabse accha hand jeetta hai!
+  </p>
+  <button class="obtn og" onclick="startGame()">🎮 KHELO!</button>
+</div>
+
+<div id="resultOverlay">
+  <h1 id="resTitle">🏆</h1>
+  <h2 id="resSub"></h2>
+  <div id="resultCards"></div>
+  <p id="resMsg" style="color:#aaa;font-size:12px;margin-top:10px"></p>
+  <button class="obtn og" onclick="newRound()">▶️ Next Round</button>
+  <button class="obtn ob" onclick="startGame()" style="margin-top:5px">🔄 New Game</button>
+</div>
+
+<div id="msgToast"></div>
+
+<script>
+// ===== CONSTANTS =====
+const SUITS = ['♠','♥','♦','♣'];
+const SUIT_NAME = {'♠':'spade','♥':'heart','♦':'diamond','♣':'club'};
+const RANKS = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+const RANK_VAL = {'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':11,'Q':12,'K':13,'A':14};
+const AI_NAMES = ['Raja','Veeru','Munna','Gabbar'];
+const AI_AVATARS = ['🤠','👳','😎','🧔'];
+
+const HAND_NAMES = {
+    6:'Trail (Three of a Kind) 🔥',
+    5:'Pure Sequence (Straight Flush) 💎',
+    4:'Sequence (Run) ✨',
+    3:'Color (Flush) 🎨',
+    2:'Pair 👥',
+    1:'High Card 📄'
+};
+
+// ===== STATE =====
+let deck, players, pot, boot, stake, turnIdx, roundNum;
+let myCards, mySeen, myFolded, gameActive, showDone;
+let toastTimer;
+
+function isRed(suit) { return suit === '♥' || suit === '♦'; }
+
+// ===== DECK =====
+function makeDeck() {
+    let d = [];
+    for (let s of SUITS) for (let r of RANKS) d.push({ rank: r, suit: s });
+    for (let i = d.length - 1; i > 0; i--) { let j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+    return d;
+}
+
+// ===== HAND EVALUATION =====
+function evalHand(cards) {
+    let ranks = cards.map(c => RANK_VAL[c.rank]).sort((a, b) => a - b);
+    let suits = cards.map(c => c.suit);
+    let isFlush = suits[0] === suits[1] && suits[1] === suits[2];
+    let isSeq = false;
+
+    // Check sequence
+    let sorted = [...ranks].sort((a, b) => a - b);
+    if (sorted[2] - sorted[1] === 1 && sorted[1] - sorted[0] === 1) isSeq = true;
+    // A-2-3 special
+    if (sorted[0] === 2 && sorted[1] === 3 && sorted[2] === 14) isSeq = true;
+
+    let isTrail = ranks[0] === ranks[1] && ranks[1] === ranks[2];
+    let isPair = !isTrail && (ranks[0] === ranks[1] || ranks[1] === ranks[2] || ranks[0] === ranks[2]);
+
+    let type, score;
+
+    if (isTrail) {
+        type = 6;
+        score = 6000 + ranks[0];
+    } else if (isFlush && isSeq) {
+        type = 5;
+        // A-2-3 pure sequence
+        if (sorted[0] === 2 && sorted[1] === 3 && sorted[2] === 14) score = 5000 + 14;
+        else score = 5000 + sorted[2];
+    } else if (isSeq) {
+        type = 4;
+        if (sorted[0] === 2 && sorted[1] === 3 && sorted[2] === 14) score = 4000 + 14;
+        else score = 4000 + sorted[2];
+    } else if (isFlush) {
+        type = 3;
+        score = 3000 + sorted[2] * 100 + sorted[1] * 10 + sorted[0];
+    } else if (isPair) {
+        type = 2;
+        let pairVal, kicker;
+        if (ranks[0] === ranks[1]) { pairVal = ranks[0]; kicker = ranks[2]; }
+        else if (ranks[1] === ranks[2]) { pairVal = ranks[1]; kicker = ranks[0]; }
+        else { pairVal = ranks[0]; kicker = ranks[1]; } // ranks[0]==ranks[2]
+        score = 2000 + pairVal * 15 + kicker;
+    } else {
+        type = 1;
+        score = 1000 + sorted[2] * 100 + sorted[1] * 10 + sorted[0];
+    }
+
+    return { type, score, name: HAND_NAMES[type] };
+}
+
+// ===== PLAYER SETUP =====
+function createPlayers() {
+    players = [];
+    // Player 0 = You
+    players.push({ id: 0, name: 'You', chips: 1000, cards: [], alive: true, folded: false, seen: false, totalBet: 0, isAI: false });
+    for (let i = 0; i < 4; i++) {
+        players.push({ id: i + 1, name: AI_NAMES[i], chips: 1000, cards: [], alive: true, folded: false, seen: false, totalBet: 0, isAI: true });
+    }
+}
+
+// ===== DEAL =====
+function dealCards() {
+    deck = makeDeck();
+    for (let p of players) {
+        if (!p.alive) continue;
+        p.cards = [deck.pop(), deck.pop(), deck.pop()];
+        p.folded = false;
+        p.seen = false;
+        p.totalBet = 0;
+    }
+    myCards = players[0].cards;
+    mySeen = false;
+    myFolded = false;
+    showDone = false;
+}
+
+// ===== BOOT =====
+function collectBoot() {
+    pot = 0;
+    for (let p of players) {
+        if (!p.alive) continue;
+        p.chips -= boot;
+        p.totalBet = boot;
+        pot += boot;
+    }
+}
+
+// ===== UI RENDERING =====
+function renderAll() {
+    // Pot
+    document.getElementById('potVal').textContent = '₹' + pot;
+    document.getElementById('bootVal').textContent = '₹' + boot;
+    document.getElementById('roundVal').textContent = roundNum;
+    document.getElementById('myChips').textContent = players[0].chips;
+
+    // My blind label
+    let bl = document.getElementById('myBlindLabel');
+    if (players[0].folded) { bl.textContent = 'PACKED'; bl.style.background = 'rgba(231,76,60,.4)'; bl.style.color = '#e74c3c'; }
+    else if (mySeen) { bl.textContent = 'SEEN'; bl.style.background = 'rgba(46,204,113,.4)'; bl.style.color = '#2ecc71'; }
+    else { bl.textContent = 'BLIND'; bl.style.background = 'rgba(52,152,219,.4)'; bl.style.color = '#3498db'; }
+
+    // My cards
+    renderMyCards();
+
+    // Hand rank
+    let hr = document.getElementById('handRank');
+    if (mySeen && !myFolded) {
+        let ev = evalHand(myCards);
+        hr.textContent = ev.name;
+    } else {
+        hr.textContent = '';
+    }
+
+    // AI players
+    for (let i = 0; i < 4; i++) {
+        let p = players[i + 1];
+        let el = document.getElementById('ai' + i);
+        el.classList.toggle('active', turnIdx === p.id && gameActive);
+        el.classList.toggle('folded', p.folded || !p.alive);
+        el.style.display = p.alive ? 'flex' : 'none';
+
+        let st = document.getElementById('ai' + i + 'status');
+        if (p.folded) st.textContent = '❌ Packed';
+        else if (p.seen) st.textContent = '👁️ Seen';
+        else st.textContent = '🙈 Blind';
+
+        document.getElementById('ai' + i + 'bet').textContent = p.alive && !p.folded ? '💰 ' + p.totalBet : '';
+
+        // AI mini cards
+        let cc = document.getElementById('ai' + i + 'cards');
+        cc.innerHTML = '';
+        if (p.alive) {
+            for (let j = 0; j < 3; j++) {
+                let mc = document.createElement('div');
+                mc.className = 'miniCard';
+                mc.textContent = '🂠';
+                cc.appendChild(mc);
+            }
+        }
+    }
+
+    // Bet info
+    let activePlayers = players.filter(p => p.alive && !p.folded).length;
+    let bi = document.getElementById('betInfo');
+    if (gameActive && turnIdx === 0 && !myFolded) {
+        let myStake = mySeen ? stake * 2 : stake;
+        bi.textContent = `Current Stake: ₹${stake} | You pay: ₹${myStake} (Chaal) / ₹${myStake * 2} (Raise) | Active: ${activePlayers}`;
+    } else {
+        bi.textContent = activePlayers > 0 ? `Active Players: ${activePlayers} | Stake: ₹${stake}` : '';
+    }
+
+    // Buttons
+    updateButtons();
+}
+
+function renderMyCards() {
+    let el = document.getElementById('myCards');
+    el.innerHTML = '';
+    if (!players[0].alive) return;
+
+    for (let i = 0; i < 3; i++) {
+        let c = myCards[i];
+        let red = isRed(c.suit);
+        let card = document.createElement('div');
+        card.className = 'card ' + (red ? 'card-red' : 'card-black');
+        if (mySeen) card.classList.add('flip');
+
+        card.innerHTML = `
+            <div class="cardFront">
+                <div class="suit-tl"><div class="rank-top">${c.rank}</div>${c.suit}</div>
+                <div class="suit-center">${c.suit}</div>
+                <div class="suit-br"><div class="rank-bot">${c.rank}</div>${c.suit}</div>
+            </div>
+            <div class="cardBack"></div>
+        `;
+        card.addEventListener('click', () => {
+            if (!mySeen && !myFolded && gameActive) seeCards();
+        });
+        el.appendChild(card);
+    }
+}
+
+function updateButtons() {
+    let isMyTurn = turnIdx === 0 && gameActive && !myFolded;
+    let activePlayers = players.filter(p => p.alive && !p.folded).length;
+    let myStake = mySeen ? stake * 2 : stake;
+
+    document.getElementById('btnSee').disabled = !(isMyTurn && !mySeen);
+    document.getElementById('btnBlind').disabled = !(isMyTurn && !mySeen && players[0].chips >= myStake);
+    document.getElementById('btnChaal').disabled = !(isMyTurn && mySeen && players[0].chips >= myStake);
+    document.getElementById('btnRaise').disabled = !(isMyTurn && players[0].chips >= myStake * 2);
+    document.getElementById('btnPack').disabled = !isMyTurn;
+    document.getElementById('btnShow').disabled = !(isMyTurn && activePlayers === 2 && mySeen);
+
+    // Side show - can request if I'm seen and previous player is also seen
+    let canSide = false;
+    if (isMyTurn && mySeen && activePlayers > 2) {
+        let prevSeen = findPrevSeenPlayer(0);
+        if (prevSeen !== null) canSide = true;
+    }
+    document.getElementById('btnSide').disabled = !canSide;
+
+    // Hide see button if already seen
+    document.getElementById('btnSee').style.display = mySeen ? 'none' : '';
+    document.getElementById('btnBlind').style.display = mySeen ? 'none' : '';
+    document.getElementById('btnChaal').style.display = mySeen ? '' : 'none';
+}
+
+function findPrevSeenPlayer(fromId) {
+    let ids = players.filter(p => p.alive && !p.folded && p.id !== fromId).map(p => p.id);
+    // Find previous active player
+    for (let i = ids.length - 1; i >= 0; i--) {
+        if (players[ids[i]].seen) return ids[i];
+    }
+    return null;
+}
+
+// ===== ACTIONS =====
+function seeCards() {
+    if (mySeen) return;
+    mySeen = true;
+    players[0].seen = true;
+    renderAll();
+    showToast('👁️ Cards dekh liye!');
+}
+
+function playBlind() {
+    if (mySeen || myFolded || turnIdx !== 0) return;
+    let amt = stake;
+    if (players[0].chips < amt) return;
+    players[0].chips -= amt;
+    players[0].totalBet += amt;
+    pot += amt;
+    showToast('🙈 Blind bet: ₹' + amt);
+    nextTurn();
+}
+
+function playChaal() {
+    if (!mySeen || myFolded || turnIdx !== 0) return;
+    let amt = stake * 2;
+    if (players[0].chips < amt) return;
+    players[0].chips -= amt;
+    players[0].totalBet += amt;
+    pot += amt;
+    showToast('✅ Chaal: ₹' + amt);
+    nextTurn();
+}
+
+function playRaise() {
+    if (myFolded || turnIdx !== 0) return;
+    let amt = mySeen ? stake * 4 : stake * 2;
+    if (players[0].chips < amt) return;
+    players[0].chips -= amt;
+    players[0].totalBet += amt;
+    pot += amt;
+    stake = mySeen ? Math.floor(amt / 2) : amt;
+    if (stake > boot * 128) stake = boot * 128; // limit
+    showToast('⬆️ Raise! Stake: ₹' + stake);
+    nextTurn();
+}
+
+function playPack() {
+    if (myFolded || turnIdx !== 0) return;
+    players[0].folded = true;
+    myFolded = true;
+    showToast('❌ Pack kar diya!');
+    nextTurn();
+}
+
+function playShow() {
+    if (!mySeen || myFolded || turnIdx !== 0) return;
+    let activePlayers = players.filter(p => p.alive && !p.folded);
+    if (activePlayers.length !== 2) return;
+
+    let amt = stake * 2;
+    if (players[0].chips < amt) return;
+    players[0].chips -= amt;
+    players[0].totalBet += amt;
+    pot += amt;
+
+    // Show!
+    gameActive = false;
+    showDone = true;
+    showResult();
+}
+
+function playSideShow() {
+    if (!mySeen || myFolded || turnIdx !== 0) return;
+    let prev = findPrevSeenPlayer(0);
+    if (prev === null) return;
+
+    let amt = stake * 2;
+    if (players[0].chips < amt) return;
+    players[0].chips -= amt;
+    players[0].totalBet += amt;
+    pot += amt;
+
+    let myEval = evalHand(players[0].cards);
+    let opEval = evalHand(players[prev].cards);
+
+    if (myEval.score >= opEval.score) {
+        players[prev].folded = true;
+        showToast('🤝 Side Show jeete! ' + players[prev].name + ' packed!');
+    } else {
+        players[0].folded = true;
+        myFolded = true;
+        showToast('🤝 Side Show haare! Aap pack!');
+    }
+
+    nextTurn();
+}
+
+// ===== TURN MANAGEMENT =====
+function nextTurn() {
+    let activePlayers = players.filter(p => p.alive && !p.folded);
+
+    if (activePlayers.length <= 1) {
+        gameActive = false;
+        setTimeout(() => showResult(), 600);
+        renderAll();
+        return;
+    }
+
+    // Move to next active player
+    let next = turnIdx;
+    do {
+        next = (next + 1) % players.length;
+    } while (players[next].folded || !players[next].alive);
+
+    turnIdx = next;
+    renderAll();
+
+    if (players[turnIdx].isAI && gameActive) {
+        setTimeout(() => aiPlay(turnIdx), 800 + Math.random() * 600);
+    }
+}
+
+// ===== AI LOGIC =====
+function aiPlay(idx) {
+    if (!gameActive) return;
+    let p = players[idx];
+    if (p.folded || !p.alive) { nextTurn(); return; }
+
+    let ev = evalHand(p.cards);
+    let activePlayers = players.filter(pp => pp.alive && !pp.folded);
+
+    // Decide to see cards?
+    if (!p.seen) {
+        // Good hand = see early, bad hand = stay blind longer
+        if (ev.type >= 4 || Math.random() < 0.3) p.seen = true;
+    }
+
+    let myStake = p.seen ? stake * 2 : stake;
+
+    // Show if 2 players left and seen
+    if (activePlayers.length === 2 && p.seen) {
+        let showCost = stake * 2;
+        if (p.chips >= showCost && ev.type >= 2) {
+            p.chips -= showCost; p.totalBet += showCost; pot += showCost;
+            updateAIStatus(idx, '🔍 Show!');
+            gameActive = false;
+            setTimeout(() => showResult(), 800);
+            renderAll();
+            return;
+        }
+    }
+
+    // Pack decision
+    let packChance = 0;
+    if (ev.type === 1) packChance = p.seen ? 0.25 : 0.08;
+    if (ev.type === 1 && p.totalBet > boot * 8) packChance = 0.5;
+    if (p.chips < myStake) packChance = 1;
+    if (p.totalBet > p.chips * 0.5 && ev.type <= 1) packChance = 0.4;
+
+    if (Math.random() < packChance) {
+        p.folded = true;
+        updateAIStatus(idx, '❌ Pack!');
+        nextTurn();
+        return;
+    }
+
+    // Raise decision
+    let raiseChance = 0;
+    if (ev.type >= 5) raiseChance = 0.7;
+    else if (ev.type >= 4) raiseChance = 0.4;
+    else if (ev.type >= 3) raiseChance = 0.2;
+    else if (ev.type >= 2) raiseChance = 0.1;
+
+    if (Math.random() < raiseChance && p.chips >= myStake * 2) {
+        let amt = p.seen ? stake * 4 : stake * 2;
+        p.chips -= amt; p.totalBet += amt; pot += amt;
+        stake = p.seen ? Math.floor(amt / 2) : amt;
+        if (stake > boot * 128) stake = boot * 128;
+        updateAIStatus(idx, '⬆️ Raise ₹' + amt);
+        nextTurn();
+        return;
+    }
+
+    // Side show
+    if (p.seen && activePlayers.length > 2 && Math.random() < 0.15) {
+        let target = findPrevSeenPlayer(idx);
+        if (target !== null && p.chips >= myStake) {
+            p.chips -= myStake; p.totalBet += myStake; pot += myStake;
+            let myEval = evalHand(p.cards);
+            let opEval = evalHand(players[target].cards);
+            if (myEval.score >= opEval.score) {
+                players[target].folded = true;
+                updateAIStatus(idx, '🤝 Side Show jeeta!');
+            } else {
+                p.folded = true;
+                updateAIStatus(idx, '🤝 Side Show haara!');
+            }
+            nextTurn();
+            return;
+        }
+    }
+
+    // Normal bet (Chaal/Blind)
+    if (p.chips >= myStake) {
+        p.chips -= myStake; p.totalBet += myStake; pot += myStake;
+        updateAIStatus(idx, p.seen ? '✅ Chaal ₹' + myStake : '🙈 Blind ₹' + myStake);
+    } else {
+        p.folded = true;
+        updateAIStatus(idx, '❌ Pack (no chips)');
+    }
+
+    nextTurn();
+}
+
+function updateAIStatus(idx, msg) {
+    let aiIdx = idx - 1;
+    if (aiIdx < 0 || aiIdx > 3) return;
+    let st = document.getElementById('ai' + aiIdx + 'status');
+    st.textContent = msg;
+    st.style.color = '#ffd700';
+    setTimeout(() => { st.style.color = '#aaa'; renderAll(); }, 1200);
+}
+
+// ===== RESULT =====
+function showResult() {
+    gameActive = false;
+    let activePlayers = players.filter(p => p.alive && !p.folded);
+
+    let winner;
+    if (activePlayers.length === 1) {
+        winner = activePlayers[0];
+    } else {
+        // Compare hands
+        let best = null, bestScore = -1;
+        for (let p of activePlayers) {
+            let ev = evalHand(p.cards);
+            if (ev.score > bestScore) { bestScore = ev.score; best = p; }
+        }
+        winner = best;
+    }
+
+    winner.chips += pot;
+
+    // Build result
+    let ov = document.getElementById('resultOverlay');
+    let title = document.getElementById('resTitle');
+    let sub = document.getElementById('resSub');
+    let msg = document.getElementById('resMsg');
+    let cardsDiv = document.getElementById('resultCards');
+
+    if (winner.id === 0) {
+        title.textContent = '🏆 YOU WIN!';
+        sub.textContent = 'Pot jeeta: ₹' + pot;
+    } else {
+        title.textContent = '😔 ' + winner.name + ' Wins!';
+        sub.textContent = 'Pot: ₹' + pot;
+    }
+
+    let winEv = evalHand(winner.cards);
+    msg.textContent = winner.name + ' ka hand: ' + winEv.name;
+
+    cardsDiv.innerHTML = '';
+    for (let p of players) {
+        if (!p.alive) continue;
+        let hand = document.createElement('div');
+        hand.className = 'resultHand' + (p.id === winner.id ? ' winner' : '');
+
+        let ev = evalHand(p.cards);
+        let cardsHTML = '';
+        for (let c of p.cards) {
+            let red = isRed(c.suit);
+            cardsHTML += `<div class="rMini ${red ? 'red' : ''}">${c.rank}<br>${c.suit}</div>`;
+        }
+
+        hand.innerHTML = `
+            <div class="rname">${p.id === 0 ? '🙂 You' : AI_AVATARS[p.id - 1] + ' ' + p.name}</div>
+            <div class="rcards">${cardsHTML}</div>
+            <div class="rrank">${p.folded ? '❌ Packed' : ev.name}</div>
+        `;
+        cardsDiv.appendChild(hand);
+    }
+
+    ov.classList.add('show');
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+    let t = document.getElementById('msgToast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 1500);
+}
+
+// ===== GAME FLOW =====
+function startGame() {
+    document.getElementById('overlay').classList.add('hide');
+    document.getElementById('resultOverlay').classList.remove('show');
+    createPlayers();
+    boot = 10;
+    roundNum = 0;
+    newRound();
+}
+
+function newRound() {
+    document.getElementById('resultOverlay').classList.remove('show');
+    roundNum++;
+    stake = boot;
+
+    // Remove bankrupt players
+    for (let p of players) {
+        if (p.chips <= 0) p.alive = false;
+    }
+
+    let alivePlayers = players.filter(p => p.alive);
+    if (alivePlayers.length <= 1) {
+        let winner = alivePlayers[0] || players[0];
+        document.getElementById('overlay').classList.remove('hide');
+        document.getElementById('overlay').innerHTML = `
+            <h1>🏆 GAME OVER</h1>
+            <h2>${winner.id === 0 ? 'Aap' : winner.name} JEETE!</h2>
+            <p>Total Chips: ₹${winner.chips}<br>Rounds Played: ${roundNum - 1}</p>
+            <button class="obtn og" onclick="startGame()">🔄 Naya Game</button>
+        `;
+        return;
+    }
+
+    // Check if player is alive
+    if (!players[0].alive) {
+        document.getElementById('overlay').classList.remove('hide');
+        document.getElementById('overlay').innerHTML = `
+            <h1>💀 GAME OVER</h1>
+            <h2>Aapke chips khatam!</h2>
+            <p>Round ${roundNum - 1} tak khele</p>
+            <button class="obtn or" onclick="startGame()">🔄 Retry</button>
+        `;
+        return;
+    }
+
+    dealCards();
+    collectBoot();
+    gameActive = true;
+    myFolded = false;
+
+    // Dealer rotates
+    turnIdx = (roundNum - 1) % players.length;
+    // Find first alive
+    while (!players[turnIdx].alive) turnIdx = (turnIdx + 1) % players.length;
+
+    // Increase boot every 5 rounds
+    if (roundNum % 5 === 0 && boot < 100) boot = Math.min(boot * 2, 100);
+
+    renderAll();
+
+    if (players[turnIdx].isAI) {
+        setTimeout(() => aiPlay(turnIdx), 1000);
+    }
+}
+
+// ===== INIT =====
+</script>
+</body>
+</html>
